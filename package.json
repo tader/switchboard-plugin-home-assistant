@@ -1,6 +1,7 @@
 {
   "name": "switchboard-plugin-home-assistant",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "version": "1.3.0",
   "scripts": {
