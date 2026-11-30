@@ -1,4 +1,4 @@
-import type { AuthMethod, WebSocketCapability, WebSocketChannel, WebSocketSession } from './types/api.d.ts';
+import type { AuthMethod, WebSocketCapability, WebSocketChannel, WebSocketOperation, WebSocketSession } from './types/api.d.ts';
 
 const parseFrame = (data: string | Uint8Array) => JSON.parse(typeof data === 'string' ? data : new TextDecoder().decode(data));
 
@@ -26,6 +26,21 @@ const object = (properties: Record<string, unknown> = {}, required: string[] = [
   type: 'object', properties, required, additionalProperties: false,
 });
 const urlPath = { type: ['string', 'null'], description: 'Dashboard URL path; omit or use null for the default dashboard.' };
+
+const repairsEvent = 'repairs_issue_registry_updated';
+const waitOperation = 'repairs/wait_for_change';
+
+export const repairsWait: WebSocketOperation = {
+  id: waitOperation,
+  title: 'Wait for a repair change',
+  description: 'Wait up to 20 seconds for a repair-registry change. Use repairs/list_issues for current details.',
+  mode: 'command',
+  dedicatedSession: true,
+  taskEligible: true,
+  readOnlyHint: true,
+  inputSchema: object(),
+  outputSchema: object({ changed: { type: 'boolean' } }, ['changed']),
+};
 
 export const websocket: WebSocketCapability = {
   proxy: true,
@@ -118,9 +133,41 @@ export function createSession(channel: WebSocketChannel, signal: AbortSignal): W
   })();
 
   const commandIds = new Set(websocket.operations.filter(op => op.mode === 'command').map(op => op.id));
-  const subscriptionTypes: Record<string, string> = { 'system_log/subscribe': 'system_log_event', 'lovelace/subscribe': 'lovelace_updated', 'repairs/subscribe': 'repairs_issue_registry_updated' };
+  const subscriptionTypes: Record<string, string> = { 'system_log/subscribe': 'system_log_event', 'lovelace/subscribe': 'lovelace_updated', 'repairs/subscribe': repairsEvent };
+  async function waitForRepairChange(operationSignal: AbortSignal) {
+    operationSignal.throwIfAborted();
+    receiveSignal.throwIfAborted();
+    let observe!: (changed: { changed: boolean }) => void;
+    const observed = new Promise<{ changed: boolean }>(resolve => { observe = resolve; });
+    let interrupt!: (error: Error) => void;
+    const interrupted = new Promise<never>((_, reject) => { interrupt = reject; });
+    const watchSignal = AbortSignal.any([operationSignal, receiveSignal]);
+    const abort = () => interrupt(ended ? disconnected() : new Error('Home Assistant operation cancelled'));
+    watchSignal.addEventListener('abort', abort, { once: true });
+    const request = exchange('subscribe_events', { event_type: repairsEvent }, receiveSignal, event => {
+      if ((event as { event_type?: unknown })?.event_type === repairsEvent) observe({ changed: true });
+    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let rejected = false;
+    try {
+      await Promise.race([request.result.catch(error => { rejected = true; throw error; }), interrupted]);
+      timer = setTimeout(() => observe({ changed: false }), 20_000);
+      return await Promise.race([observed, interrupted]);
+    } finally {
+      clearTimeout(timer);
+      watchSignal.removeEventListener('abort', abort);
+      events.delete(request.id);
+      if (!ended && !rejected) {
+        const cleanupSignal = AbortSignal.any([receiveSignal, AbortSignal.timeout(1000)]);
+        // The socket closes after the command, even when Home Assistant cannot acknowledge cleanup.
+        await exchange('unsubscribe_events', { subscription: request.id }, cleanupSignal).result.catch(() => {});
+      }
+    }
+  }
+
   return {
     call(operationId, args, operationSignal) {
+      if (operationId === waitOperation) return waitForRepairChange(operationSignal);
       if (!commandIds.has(operationId)) return Promise.reject(new Error('Unknown Home Assistant command'));
       return exchange(operationId, args, operationSignal).result;
     },

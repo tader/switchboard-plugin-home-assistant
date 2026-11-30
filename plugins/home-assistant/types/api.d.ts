@@ -55,6 +55,7 @@ export interface PluginContext {
     mcp: {
         oauth(): AuthMethod;
     };
+    capabilities?: { dedicatedWebSocketCommands?: boolean };
 }
 export interface PluginInstance {
     services?: ServiceDefinition[];
@@ -209,6 +210,8 @@ export interface WebSocketOperation {
   title: string;
   description?: string;
   mode: 'command' | 'subscription';
+  dedicatedSession?: boolean;
+  taskEligible?: boolean;
   inputSchema: Record<string, unknown>;
   outputSchema?: Record<string, unknown>;
   eventSchema?: Record<string, unknown>;

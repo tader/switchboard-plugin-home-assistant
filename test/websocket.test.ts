@@ -214,3 +214,44 @@ test('repair operations are read-only and detail arguments are required', () => 
   assert.deepEqual(detail.inputSchema.required, ['domain', 'issue_id']);
   assert.equal(detail.inputSchema.additionalProperties, false);
 });
+
+const repairsWaitId = 'repairs/wait_for_change';
+const repairEventType = 'repairs_issue_registry_updated';
+
+for (const outcome of ['event', 'timeout', 'early cancellation', 'late cancellation', 'disconnect', 'rejected'] as const) {
+  test(`repair wait cleans up on ${outcome}`, async t => {
+    const channel = new Channel();
+    const session = createSession(channel, live());
+    t.after(() => session.dispose?.());
+    if (outcome === 'timeout') t.mock.timers.enable({ apis: ['setTimeout'] });
+    const controller = new AbortController();
+    const wait = session.call(repairsWaitId, {}, controller.signal);
+    const result = outcome.includes('cancellation') ? assert.rejects(wait, /cancelled/)
+      : outcome === 'disconnect' ? assert.rejects(wait, /disconnected/)
+      : outcome === 'rejected' ? assert.rejects(wait, /unauthorized/) : wait;
+    assert.deepEqual(channel.sent[0], { id: 1, type: 'subscribe_events', event_type: repairEventType });
+
+    if (outcome === 'rejected') {
+      channel.push({ id: 1, type: 'result', success: false, error: { code: 'unauthorized' } });
+    } else if (outcome === 'early cancellation') {
+      controller.abort();
+    } else {
+      if (outcome === 'event') channel.push({ id: 1, type: 'event', event: { event_type: repairEventType } });
+      channel.reply(1);
+      await tick();
+      if (outcome === 'timeout') t.mock.timers.tick(20_000);
+      if (outcome === 'late cancellation') controller.abort();
+      if (outcome === 'disconnect') channel.close();
+    }
+
+    await tick();
+    if (outcome === 'disconnect' || outcome === 'rejected') {
+      await result;
+      assert.equal(channel.sent.length, 1);
+      return;
+    }
+    assert.deepEqual(channel.sent[1], { id: 2, type: 'unsubscribe_events', subscription: 1 });
+    channel.reply(2);
+    assert.deepEqual(await result, outcome.includes('cancellation') ? undefined : { changed: outcome === 'event' });
+  });
+}
