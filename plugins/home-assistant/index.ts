@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Connection, Field, PluginContext } from './types/api.d.ts';
-import { websocket, withWebSocketAuth } from './websocket.ts';
+import { websocket, repairsWait, withWebSocketAuth } from './websocket.ts';
 import type * as OAuth2 from './types/oauth2.d.ts';
 import type * as ApiKey from './types/api-key.d.ts';
 
@@ -47,7 +47,9 @@ export default function setup(ctx: PluginContext) {
         docsUrl: 'https://developers.home-assistant.io/docs/api/rest/',
         openapi,
         baseUrl: (conn: Connection) => instance(conn.config),
-        websocket,
+        websocket: ctx.capabilities?.dedicatedWebSocketCommands
+          ? { ...websocket, operations: [...websocket.operations, repairsWait] }
+          : websocket,
         authMethods: [
           withWebSocketAuth(oauth.authorizationCode({
             id: 'oauth',
