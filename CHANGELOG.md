@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0](https://github.com/tader/switchboard-plugin-home-assistant/compare/v1.3.0...v1.4.0) (2026-11-30)
+
+
+### Features
+
+* wait for Home Assistant repair changes ([50a7996](https://github.com/tader/switchboard-plugin-home-assistant/commit/50a79969638bbf30c02b74049683198a83370b41))
+* wait for Home Assistant repair changes ([6a813a5](https://github.com/tader/switchboard-plugin-home-assistant/commit/6a813a527dbb49f48ef8921b7807f8f09e91761d))
+
 ## [1.3.0](https://github.com/tader/switchboard-plugin-home-assistant/compare/v1.2.0...v1.3.0) (2026-11-02)
 
 
