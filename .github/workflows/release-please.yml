@@ -7,6 +7,7 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  actions: write
 concurrency:
   group: release-please
   cancel-in-progress: false
@@ -22,3 +23,16 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      # GITHUB_TOKEN-created PRs do not trigger pull_request workflows, so run
+      # the required CI on each release PR head explicitly.
+      - name: Run required CI on release PRs
+        if: steps.release.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_PRS: ${{ steps.release.outputs.prs }}
+        run: |
+          node -e 'for (const pr of JSON.parse(process.env.RELEASE_PRS || "[]")) console.log(pr.headBranchName)' |
+          while IFS= read -r branch; do
+            gh workflow run check.yml --repo "$GH_REPO" --ref "$branch"
+          done
