@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/tader/switchboard-plugin-home-assistant/compare/v1.4.0...v1.5.0) (2026-12-26)
+
+
+### Features
+
+* isolate Home Assistant connections and authenticated WebSocket sessions ([#12](https://github.com/tader/switchboard-plugin-home-assistant/issues/12)) ([0d3cd1b](https://github.com/tader/switchboard-plugin-home-assistant/commit/0d3cd1bbb2e2b61ce67117d1926c5dd6fd5583dd))
+
 ## [1.4.0](https://github.com/tader/switchboard-plugin-home-assistant/compare/v1.3.0...v1.4.0) (2026-11-30)
 
 
