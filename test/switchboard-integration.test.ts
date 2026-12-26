@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -82,10 +82,16 @@ test('Home Assistant repair waits through Switchboard HTTP and WebSocket', { ski
     initKey();
     database.initDb();
     tasks?.startMcpTasks();
+    const { isolatedPackage, saveDecision, approve } = await load('server/plugins/sandbox/approval.ts');
+    const folder = path.join(dir, 'plugins/home-assistant');
+    const manifest = JSON.parse(readFileSync(path.join(folder, 'plugin.json'), 'utf8'));
+    saveDecision(manifest.id, approve(isolatedPackage(folder, manifest), 'fixture', ['local'], []));
     await plugins.start();
+    const method = plugins.service(manifest.id)?.authMethods.find((m: {name:string}) => m.name === 'Long-lived access token · local');
+    assert.ok(method, plugins.get(manifest.id).error);
     const user = createUser('fixture', 'admin');
     const connected = await startConnect(user, {
-      service: 'home-assistant', method: 'token', config: { url: await listen(upstream), token: 'fixture-token' },
+      service: 'home-assistant', method: method.id, config: { url: await listen(upstream), token: 'fixture-token' },
     });
     assert.equal(connected.status, 'connected');
     const connection = connected.connection.id;
