@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/tader/switchboard-plugin-home-assistant/compare/v1.5.0...v2.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* restore the classic plugin implementation for the pre-isolation runtime ([#14](https://github.com/tader/switchboard-plugin-home-assistant/issues/14))
+
+### Features
+
+* restore the classic plugin implementation for the pre-isolation runtime ([#14](https://github.com/tader/switchboard-plugin-home-assistant/issues/14)) ([35596f9](https://github.com/tader/switchboard-plugin-home-assistant/commit/35596f9fd877a95be4facbc8f42856d6718645a6))
+
 ## [1.5.0](https://github.com/tader/switchboard-plugin-home-assistant/compare/v1.4.0...v1.5.0) (2026-12-26)
 
 
