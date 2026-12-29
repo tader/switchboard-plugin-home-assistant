@@ -3,119 +3,13 @@
   "name": "Home Assistant",
   "version": "1.5.0",
   "description": "Home Assistant instances, with browser sign-in or a long-lived access token.",
-  "icon": "icon.svg",
-  "main": "isolated.ts",
-  "modules": [
-    "websocket.ts"
+  "dependencies": [
+    "oauth2",
+    "api-key"
   ],
-  "apiReference": "openapi.json",
-  "permissions": {
-    "version": 1,
-    "tenant": true,
-    "required": [
-      {
-        "type": "network.http",
-        "rules": [
-          {
-            "origin": "https://tenant.invalid",
-            "path": "/",
-            "methods": [
-              "GET",
-              "HEAD",
-              "POST",
-              "PUT",
-              "PATCH",
-              "DELETE"
-            ],
-            "profile": {
-              "service": "home-assistant",
-              "name": "Home Assistant",
-              "site": "url",
-              "checks": [
-                {
-                  "path": "/api/config"
-                }
-              ],
-              "socket": {
-                "path": "/api/websocket",
-                "field": "type",
-                "greeting": "auth_required",
-                "reply": "auth",
-                "token": "access_token",
-                "accepted": "auth_ok",
-                "rejected": "auth_invalid",
-                "proxy": true
-              },
-              "id": "oauth",
-              "label": "Sign in with Home Assistant",
-              "auth": "oauth",
-              "login": {
-                "authorizeUrl": "https://tenant.invalid/auth/authorize",
-                "tokenUrl": "https://tenant.invalid/auth/token",
-                "revokeUrl": "https://tenant.invalid/auth/revoke",
-                "pkce": false,
-                "publicClient": true,
-                "scopes": []
-              }
-            }
-          },
-          {
-            "origin": "https://tenant.invalid",
-            "path": "/",
-            "methods": [
-              "GET",
-              "HEAD",
-              "POST",
-              "PUT",
-              "PATCH",
-              "DELETE"
-            ],
-            "profile": {
-              "service": "home-assistant",
-              "name": "Home Assistant",
-              "site": "url",
-              "checks": [
-                {
-                  "path": "/api/config"
-                }
-              ],
-              "socket": {
-                "path": "/api/websocket",
-                "field": "type",
-                "greeting": "auth_required",
-                "reply": "auth",
-                "token": "access_token",
-                "accepted": "auth_ok",
-                "rejected": "auth_invalid",
-                "proxy": true
-              },
-              "id": "token",
-              "label": "Long-lived access token",
-              "auth": "bearer"
-            }
-          }
-        ]
-      }
-    ],
-    "optional": [
-      {
-        "feature": "internet",
-        "reason": "Let users choose another public HTTPS server per connection.",
-        "grants": [
-          {
-            "type": "network.connect"
-          }
-        ]
-      },
-      {
-        "feature": "local",
-        "reason": "Connect to servers on a local network. HTTP sends credentials in plain text.",
-        "grants": [
-          {
-            "type": "network.local"
-          }
-        ]
-      }
-    ]
+  "icon": "icon.svg",
+  "dependencyVersions": {
+    "oauth2": "^1.0.0",
+    "api-key": "^1.0.0"
   }
 }

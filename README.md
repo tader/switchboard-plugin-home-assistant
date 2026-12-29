@@ -8,11 +8,15 @@ Maintained independently from [Switchboard](https://github.com/tader/switchboard
 
 Open **Plugins → Community** in Switchboard and install **Home Assistant**. Alternatively use **Install from GitHub** with repository `tader/switchboard-plugin-home-assistant` and path `plugins/home-assistant`. Review the dependency preview and apply it.
 
-Read [Connecting Home Assistant](plugins/home-assistant/docs/setup.md) for network permissions, sign-in and the offline credential migration procedure. Back up your instance before upgrading.
+Dependencies: `oauth2` (^1.0.0), `api-key` (^1.0.0). Missing external dependencies are resolved through the live community catalog; OAuth and API Keys are built into Switchboard.
+
+## Existing installations
+
+Install this repository before upgrading a Switchboard instance that bundles `home-assistant`. The plugin ID, service IDs, authentication methods, settings and persistent data paths are preserved. Installed plugins replace the built-in copy. Existing connections and saved calls continue to work; keep the instance data directory and encryption key.
 
 ## Logs, repairs and Lovelace over WebSocket
 
-Requires a Switchboard build with isolated host-managed profiles and WebSocket sessions. REST operations remain available alongside WebSocket operations.
+Requires a Switchboard build with managed WebSocket operations (as implemented in `~/switchboard`). Existing OAuth and long-lived token connections work with the same credentials; REST operations remain available alongside WebSocket operations.
 
 The connection's WebSocket console and Switchboard API/MCP expose these dedicated operations:
 
@@ -109,7 +113,9 @@ Omit `integration` to stream all raw logs. Alternatively use `system_log/subscri
 
 ## Development
 
-Use Node.js 24 or newer. Run `npm ci`, `npm run check`, and `npm test`. The plugin folder includes local type declarations, so development does not require a Switchboard checkout. Run `SWITCHBOARD_CORE_CHECKOUT=../switchboard npm test` to include the local HTTP and WebSocket integration test. Run `SWITCHBOARD_CORE=../switchboard node scripts/upgrade.mjs` to exercise synthetic token and OAuth upgrades using the previous release from local Git history.
+Use Node.js 24 or newer. Run `npm ci`, `npm run check`, and `npm test`. The plugin folder includes local type declarations, so development does not require a Switchboard checkout. Type imports are erased at runtime; shared helpers are provided by `ctx.require()` and the manifest declares compatible versions.
+
+Keep `plugin.json` and `package.json` versions in sync. Commit version changes before tagging a release; `gh release create` does not bump versions. Switchboard follows the branch, tag or commit selected during installation.
 
 ## Releases
 
